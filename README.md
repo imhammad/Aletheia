@@ -24,6 +24,8 @@ A full-stack platform helping CS students navigate their field, interactive visu
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for the full reasoning behind these decisions.
 
+See [docs/ENGINEERING_LOG.md](docs/ENGINEERING_LOG.md) for a running log of real bugs hit during development and how they were diagnosed and fixed.
+
 - **Visualization engine:** topics are stored as `jsonb` configs matched to one of two reusable renderer components, rather than one-off animations per topic - adding a new topic means inserting a row, not writing new code.
 - **Row Level Security throughout:** every table enforces access at the database level (public read / owner-only write for roadmaps, fully private for career plans), not just in application code.
 - **Shared AI helper (`lib/gemini.ts`):** both AI features route through one function with automatic retry and model fallback, since free-tier AI APIs occasionally return capacity errors - this was found and fixed during development after hitting real 503s from the provider.
