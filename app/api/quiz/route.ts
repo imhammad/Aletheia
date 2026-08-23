@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { quizQuestions } from "@/lib/quiz-questions";
 import type { QuizAnswer } from "@/types/quiz";
 import { generateStructuredContent } from "@/lib/gemini";
+import { logger } from "@/lib/logger";
 
 
 
@@ -55,7 +56,10 @@ Respond with a specific field name, a short 2-3 sentence explanation of why it f
     const recommendation = JSON.parse(text);
     return NextResponse.json(recommendation);
   } catch (error) {
-    console.error("Gemini API error:", error);
+    logger.error("Gemini API error in /api/quiz", {
+      userId: user.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
     return NextResponse.json({ error: "Something went wrong generating your recommendation." }, { status: 500 });
   }
 }
