@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { generateStructuredContent } from "@/lib/gemini";
 import { NextResponse } from "next/server";
 import type { CareerPlanInput } from "@/types/career-plan";
+import { logger } from "@/lib/logger";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -13,8 +14,16 @@ export async function POST(request: Request) {
 
   const { targetRole, currentField, timelineMonths }: CareerPlanInput = await request.json();
 
-  if (!targetRole || !timelineMonths) {
+   if (!targetRole || !timelineMonths) {
     return NextResponse.json({ error: "Please provide a target role and timeline." }, { status: 400 });
+  }
+
+  if (targetRole.length > 100 || (currentField && currentField.length > 100)) {
+    return NextResponse.json({ error: "Please keep your answers under 100 characters." }, { status: 400 });
+  }
+
+  if (timelineMonths < 1 || timelineMonths > 24) {
+    return NextResponse.json({ error: "Timeline must be between 1 and 24 months." }, { status: 400 });
   }
 
   const prompt = `You are a career advisor for computer science students. Create a realistic, actionable career plan for a student aiming for this role:
@@ -60,8 +69,11 @@ Break the timeline into 3-5 phases. For each phase, give a short focus descripti
     });
 
     return NextResponse.json(plan);
-  } catch (error) {
-    console.error("Gemini API error:", error);
-    return NextResponse.json({ error: "Something went wrong generating your plan." }, { status: 500 });
+   } catch (error) {
+    logger.error("Gemini API error in /api/career-plan", {
+      userId: user.id,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    return NextResponse.json({ error: "Something went wrong generating your recommendation." }, { status: 500 });
   }
 }
