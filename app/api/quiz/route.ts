@@ -4,6 +4,7 @@ import { quizQuestions } from "@/lib/quiz-questions";
 import type { QuizAnswer } from "@/types/quiz";
 import { generateStructuredContent } from "@/lib/gemini";
 import { logger } from "@/lib/logger";
+import { checkAndIncrementUsage } from "@/lib/rate-limit";
 
 
 
@@ -13,6 +14,14 @@ export async function POST(request: Request) {
 
   if (!user) {
     return NextResponse.json({ error: "You must be logged in to take the quiz." }, { status: 401 });
+  }
+
+    const { allowed, remaining } = await checkAndIncrementUsage(user.id, "quiz");
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "You've reached today's limit for the quiz. Try again tomorrow." },
+      { status: 429 }
+    );
   }
 
   const { answers }: { answers: QuizAnswer[] } = await request.json();

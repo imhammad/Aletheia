@@ -3,6 +3,7 @@ import { generateStructuredContent } from "@/lib/gemini";
 import { NextResponse } from "next/server";
 import type { CareerPlanInput } from "@/types/career-plan";
 import { logger } from "@/lib/logger";
+import { checkAndIncrementUsage } from "@/lib/rate-limit";
 
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -24,6 +25,14 @@ export async function POST(request: Request) {
 
   if (timelineMonths < 1 || timelineMonths > 24) {
     return NextResponse.json({ error: "Timeline must be between 1 and 24 months." }, { status: 400 });
+  }
+
+    const { allowed } = await checkAndIncrementUsage(user.id, "career-plan");
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "You've reached today's limit for the career planner. Try again tomorrow." },
+      { status: 429 }
+    );
   }
 
   const prompt = `You are a career advisor for computer science students. Create a realistic, actionable career plan for a student aiming for this role:
